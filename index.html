@@ -1,92 +1,45 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Cards com Modal</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Agenda local · Contatos</title>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="script.js?v=2"></script>
 </head>
-
 <body>
-  <header>
-    <nav>
-    <a href="#">loren</a>
-    <a href="#">loren</a>
-    <a href="#">loren</a>
-    <a href="#">loren</a>
-    <button class="switch" id="modoBtn"> Escuro</button>
-  </nav>
-
-  </header>
-  <section class="cards-container">
-    <div class="card">Card 1</div>
-    <div class="card">Card 2</div>
-    <div class="card">Card 3</div>
-    <div class="card">Card 4</div>
-    <div class="card">Card 5</div>
-    <div class="card">Card 6</div>
-    <div class="card">Card 7</div>
-    <div class="card">Card 8</div>
-
-
-  </section>
-
-  <!-- Modal -->
-  <div class="modal-overlay" id="modalOverlay">
-    <div class="modal">
-      <div class="modal-header">
-        <h2>Formulário de Contato</h2>
-        <button class="close-btn" id="closeModal">&times;</button>
-      </div>
-
-      <form id="contactForm" autocomplete="off" novalidate>
-        <div class="form-row">
-          <div class="field full">
-            <label for="nome">Nome</label>
-            <input id="nome" name="nome" type="text" required placeholder="Seu nome completo"  id="nome"/>
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="field full">
-            <label for="endereco">Endereço:</label>
-            <input id="endereco" name="endereco" type="text" placeholder="Rua, número, bairro, cidade" id="endereco" />
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="field">
-            <label for="telefone">Telefone:</label>
-            <input id="telefone" name="telefone" type="tel" placeholder="(00) 00000-0000" maxlength="15" id="telefone"  />
-          </div>
-
-          <div class="field">
-            <label for="cpf">CPF:</label>
-            <input id="cpf" name="cpf" type="text" placeholder="000.000.000-00" oninput="num_cpf()" maxlength="14"  id="cpf" />
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="field">
-            <label for="idade">Idade:</label>
-            <input id="idade" name="idade" type="number" min="0" max="150" placeholder="Ex: 30" id="idade" />
-          </div>
-
-          <div class="field">
-            <label for="rg">RG:</label>
-            <input id="rg" name="rg" type="text" placeholder="00.000.000-0" id="rg" oninput="num_rg()"  maxlength="12" />
-          </div>
-        </div>
-
-        <div class="form-actions">
-          <button type="button" class="btn btn-secondary" id="cancelBtn">Cancelar</button>
-          <a href="index2.html"  onclick="enviarInformacoes()"  type="submit" class="btn btn-primary">Enviar </a>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <script src="script.js" defer></script>
+  <header><div><strong><span class="mark">◎</span> Agenda local</strong>
+    <button id="theme">Tema escuro</button></div></header>
+  <main>
+    <section class="heading">
+      <div><h1>Meus contatos</h1><p>Agenda de demonstração. Use apenas dados fictícios.</p></div>
+      <button id="add" class="primary">＋ Novo contato</button>
+    </section>
+    <section class="tools" aria-label="Pesquisar e filtrar">
+      <input id="search" type="search" placeholder="Buscar nome ou e-mail" aria-label="Buscar nome ou e-mail">
+      <button id="all" aria-pressed="true">Todos</button>
+      <button id="favorites" aria-pressed="false">★ Favoritos</button>
+    </section>
+    <p id="status" role="status"></p>
+    <div id="cards"></div>
+    <button id="reset" hidden>Limpar busca e filtros</button>
+    <footer>Dados salvos neste navegador · <a href="https://github.com/trenkiz17/-LocalStorage">Ver código ↗</a></footer>
+  </main>
+  <dialog aria-labelledby="title">
+    <form id="editor">
+      <h2 id="title">Novo contato</h2>
+      <label>Nome<input id="name" required maxlength="55" pattern=".*\S.*" autocomplete="off"></label>
+      <label>E-mail de exemplo<input type="email" id="email" required maxlength="100" placeholder="nome@example.com" autocomplete="off"></label>
+      <label>Grupo<select id="group"><option>Estudos</option><option>Trabalho</option><option>Pessoal</option></select></label>
+      <div class="actions"><button type="button" id="cancel">Cancelar</button><button class="primary">Salvar</button></div>
+    </form>
+  </dialog>
+  <template id="card">
+    <article>
+      <div class="row"><span class="avatar"></span><button class="star"></button></div>
+      <h2></h2><p></p><small></small>
+      <div class="actions"><button class="edit">Editar</button><button class="remove">Excluir</button></div>
+    </article>
+  </template>
 </body>
 </html>

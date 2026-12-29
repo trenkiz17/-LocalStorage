@@ -1,159 +1,107 @@
-const modoBtn = document.getElementById('modoBtn');
-modoBtn.addEventListener('click', () => {
-  document.body.classList.toggle('dark');
-  modoBtn.textContent = document.body.classList.contains('dark')
-    ? '☀️ Claro'
-    : '🌙 Escuro';
-});
+'use strict';
 
-const cards = document.querySelectorAll('.card');
-const modalOverlay = document.getElementById('modalOverlay');
-const closeModalBtn = document.getElementById('closeModal');
-const cancelBtn = document.getElementById('cancelBtn');
+const key = 'agenda-local.v2';
+const examples = [
+  ['Ana Lima', 'ana', 'Estudos'], ['Bruno Sá', 'bruno', 'Trabalho'],
+  ['Clara Luz', 'clara', 'Pessoal'], ['Davi Reis', 'davi', 'Estudos'],
+  ['Elisa Cruz', 'elisa', 'Trabalho'], ['Fábio Dias', 'fabio', 'Pessoal']
+].map(([name, alias, group], id) => ({id: String(id), name, email: alias + '@example.com', group, favorite:id === 1 || id === 3}));
 
-// --- Abrir modal ao clicar em qualquer card ---
-cards.forEach(card => {
-  card.addEventListener('click', () => {
-    modalOverlay.classList.add('show');
-  });
-});
-
-// --- Função para fechar modal ---
-function closeModal() {
-  modalOverlay.classList.remove('show');
+function normalize(value) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+}
+function filterContacts(items, query, starred) {
+  return items.filter(item => (!starred || item.favorite) &&
+    normalize(item.name + ' ' + item.email).includes(normalize(query)))
+    .sort((a,b) => a.name.localeCompare(b.name, 'pt-BR'));
 }
 
-// --- Fechar clicando nos botões ou fora do modal ---
-closeModalBtn.addEventListener('click', closeModal);
-cancelBtn.addEventListener('click', closeModal);
-modalOverlay.addEventListener('click', e => {
-  if (e.target === modalOverlay) closeModal();
-});
+function start() {
+  const $ = id => document.getElementById(id);
+  const dialog = document.querySelector('dialog');
+  let items = examples, starred = false, editing = null;
+  try {
+    const stored = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(stored)) items = stored;
+    document.body.classList.toggle('dark', localStorage.getItem(key + '.dark') === '1');
+  } catch { /* Os exemplos funcionam mesmo sem armazenamento local. */ }
 
-// --- Máscaras ---
-
-
-// TELEFONE → (00) 00000-0000
-function num_telefone() {
-  var tel = document.getElementById("telefone").value;
-  tel = tel.slice(0, 15); // limita o tamanho
-
-  // (XX
-  if (tel[0] != "(") {
-    if (tel[0] != undefined) {
-      document.getElementById("telefone").value = "(" + tel[0];
+  function persist(next) {
+    try { localStorage.setItem(key, JSON.stringify(next)); }
+    catch { alert('Não foi possível salvar neste navegador.'); return false; }
+    items = next;
+    render();
+    return true;
+  }
+  function openEditor(item) {
+    editing = item?.id ?? null;
+    $('title').textContent = item ? 'Editar contato' : 'Novo contato';
+    $('name').value = item?.name || '';
+    $('email').value = item?.email || '';
+    $('group').value = item?.group || 'Estudos';
+    dialog.showModal();
+    $('name').focus();
+  }
+  function render() {
+    const list = filterContacts(items, $('search').value, starred);
+    $('all').setAttribute('aria-pressed', String(!starred));
+    $('favorites').setAttribute('aria-pressed', String(starred));
+    $('reset').hidden = !starred && !$('search').value;
+    $('status').textContent = list.length ? list.length + (list.length === 1 ? ' contato' : ' contatos') : 'Nenhum contato encontrado.';
+    $('cards').replaceChildren();
+    for (const item of list) {
+      const card = $('card').content.firstElementChild.cloneNode(true);
+      const find = selector => card.querySelector(selector);
+      find('.avatar').textContent = item.name.split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase();
+      find('h2').textContent = item.name;
+      find('p').textContent = item.email;
+      find('small').textContent = item.group;
+      card.dataset.group = item.group;
+      const star = find('.star');
+      star.textContent = item.favorite ? '★' : '☆';
+      star.setAttribute('aria-label','Favorito ' + item.name);
+      star.setAttribute('aria-pressed',String(item.favorite));
+      star.onclick = () => persist(items.map(p => p === item ? {...p, favorite:!p.favorite} : p));
+      find('.edit').onclick = () => openEditor(item);
+      find('.remove').onclick = () => {
+        if (confirm('Excluir ' + item.name + ' desta agenda local?')) persist(items.filter(p => p !== item));
+      };
+      $('cards').append(card);
     }
   }
-
-  // (XX)
-  if (tel[3] != ")") {
-    if (tel[3] != undefined) {
-      document.getElementById("telefone").value = tel.slice(0, 3) + ")" + tel[3];
-    }
+  function reset() {
+    starred = false;
+    $('search').value = '';
+    render();
   }
-
-  // (XX) XXXXX-
-  if (tel[9] != "-") {
-    if (tel[9] != undefined) {
-      document.getElementById("telefone").value = tel.slice(0, 9) + "-" + tel[9];
+  $('editor').onsubmit = event => {
+    event.preventDefault();
+    const current = items.find(item => item.id === editing);
+    const entry = {id: current?.id ?? crypto.randomUUID(), name:$('name').value.trim(),
+      email:$('email').value.trim(), group:$('group').value, favorite:current?.favorite ?? false};
+    if (!entry.name) return;
+    if (persist(current ? items.map(p => p === current ? entry : p) : [...items,entry])) {
+      dialog.close();
+      reset();
     }
+  };
+  $('add').onclick = () => openEditor();
+  $('cancel').onclick = () => dialog.close();
+  $('search').oninput = render;
+  $('reset').onclick = reset;
+  $('all').onclick = () => { starred = false; render(); };
+  $('favorites').onclick = () => { starred = true; render(); };
+  function themeLabel() {
+    $('theme').textContent = document.body.classList.contains('dark') ? '☀ Tema claro' : '☾ Tema escuro';
   }
+  $('theme').onclick = () => {
+    const dark = document.body.classList.toggle('dark');
+    themeLabel();
+    try { localStorage.setItem(key + '.dark', dark ? '1' : '0'); } catch {}
+  };
+  themeLabel();
+  render();
 }
 
-// CPF → 000.000.000-00
-function num_cpf() {
-  var cpf_formatado = document.getElementById("cpf").value;
-  if (cpf_formatado[3] != ".") {
-    if (cpf_formatado[3] != undefined) {
-      document.getElementById("cpf").value = cpf_formatado.slice(0, 3) + "." + cpf_formatado[3];
-    }
-  }
-  if (cpf_formatado[7] != ".") {
-    if (cpf_formatado[7] != undefined) {
-      document.getElementById("cpf").value = cpf_formatado.slice(0, 7) + "." + cpf_formatado[7];
-    }
-  }
-  if (cpf_formatado[11] != "-") {
-    if (cpf_formatado[11] != undefined) {
-      document.getElementById("cpf").value = cpf_formatado.slice(0, 11) + "-" + cpf_formatado[11];
-    }
-  }
-}
-
-// RG → 00.000.000-0
-function num_rg() {
-  var rg_formatado = document.getElementById("rg").value;
-
-  if (rg_formatado[2] != ".") {
-    if (rg_formatado[2] != undefined) {
-      document.getElementById("rg").value = rg_formatado.slice(0, 2) + "." + rg_formatado[2];
-    }
-  }
-  if (rg_formatado[6] != ".") {
-    if (rg_formatado[6] != undefined) {
-      document.getElementById("rg").value = rg_formatado.slice(0, 6) + "." + rg_formatado[6];
-    }
-  }
-  if (rg_formatado[10] != "-") {
-    if (rg_formatado[10] != undefined) {
-      document.getElementById("rg").value = rg_formatado.slice(0, 10) + "-" + rg_formatado[10];
-    }
-  }
-}
-
-// Aplica as máscaras enquanto digita
-document.getElementById('telefone').addEventListener('input', num_telefone);
-document.getElementById('cpf').addEventListener('input', num_cpf);
-document.getElementById('rg').addEventListener('input', num_rg);
-
-
-
-
-
-function enviarInformacoes() {  
-
-  let nome = document.getElementById("nome").value
-  let endereco = document.getElementById("endereco").value
-  let telefone = document.getElementById("telefone").value
-  let cpf = document.getElementById("cpf").value
-  let idade = document.getElementById("idade").value
-  let rg = document.getElementById("rg").value
-
-  localStorage.setItem("nome",nome)
-  localStorage.setItem("endereco",endereco)
-  localStorage.setItem("telefone",telefone)
-  localStorage.setItem("cpf",cpf)
-  localStorage.setItem("idade",idade)
-  localStorage.setItem("rg",rg)
-
-  console.log(localStorage.getItem("endereco"))
-
-  
-  
-}
-
-function pegarInformacoes(){
-  let nome = document.getElementById("nome").value
-  let endereco = document.getElementById("endereco").value
-  let telefone = document.getElementById("telefone").value
-  let cpf = document.getElementById("cpf").value
-  let idade = document.getElementById("idade").value
-  let rg = document.getElementById("rg").value
-
-  localStorage.getItem("nome",nome)
-  localStorage.getItem("endereco",endereco)
-  localStorage.getItem("telefone",telefone)
-  localStorage.getItem("cpf",cpf)
-  localStorage.getItem("idade",idade)
-  localStorage.getItem("rg",rg)
-}
-
-
-document.addEventListener('DOMContentLoaded', function() {
-  if(localStorage.getItem('nome')) {
-    document.getElementById('nome').value = localStorage.getItem('nome');
-  }
-  if(localStorage.getItem('email')) {
-    document.getElementById('email').value = localStorage.getItem('email');
-  }
-});
+if (typeof module !== 'undefined') module.exports = {examples, filterContacts};
+else start();
