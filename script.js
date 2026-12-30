@@ -10,19 +10,21 @@ const examples = [
 function normalize(value) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 }
-function filterContacts(items, query, starred) {
-  return items.filter(item => (!starred || item.favorite) &&
+function filterContacts(items, query, starred, group = "", desc = false) {
+  return items.filter(item => (!starred || item.favorite) && (!group || item.group === group) &&
     normalize(item.name + ' ' + item.email).includes(normalize(query)))
-    .sort((a,b) => a.name.localeCompare(b.name, 'pt-BR'));
+    .sort((a,b) => (desc ? -1 : 1) * a.name.localeCompare(b.name, 'pt-BR'));
 }
 
 function start() {
   const $ = id => document.getElementById(id);
   const dialog = document.querySelector('dialog');
+  let removed = null, compact = false;
   let items = examples, starred = false, editing = null;
   try {
     const stored = JSON.parse(localStorage.getItem(key));
-    if (Array.isArray(stored)) items = stored;
+    if (Array.isArray(stored)) items = stored.filter(x=>x && typeof x.name === 'string' && typeof x.email === 'string' && x.name.trim());
+    compact = localStorage.getItem(key+'.compact') === '1';
     document.body.classList.toggle('dark', localStorage.getItem(key + '.dark') === '1');
   } catch { /* Os exemplos funcionam mesmo sem armazenamento local. */ }
 
@@ -35,6 +37,7 @@ function start() {
   }
   function openEditor(item) {
     editing = item?.id ?? null;
+    $('email').setCustomValidity('');
     $('title').textContent = item ? 'Editar contato' : 'Novo contato';
     $('name').value = item?.name || '';
     $('email').value = item?.email || '';
@@ -43,10 +46,17 @@ function start() {
     $('name').focus();
   }
   function render() {
-    const list = filterContacts(items, $('search').value, starred);
+    const group = $('filterGroup').value;
+    const list = filterContacts(items, $('search').value, starred, group, $('sort').value === 'desc');
+    $('total').textContent = items.length;
+    $('stars').textContent = items.filter(item=>item.favorite).length;
+    $('groups').textContent = new Set(items.map(item=>item.group)).size;
+    $('cards').classList.toggle('compact', compact);
+    $('view').setAttribute('aria-pressed',String(compact));
+    $('view').textContent = compact ? '▦ Ver cartões' : '☰ Lista compacta';
     $('all').setAttribute('aria-pressed', String(!starred));
     $('favorites').setAttribute('aria-pressed', String(starred));
-    $('reset').hidden = !starred && !$('search').value;
+    $('reset').hidden = !starred && !group && !$('search').value;
     $('status').textContent = list.length ? list.length + (list.length === 1 ? ' contato' : ' contatos') : 'Nenhum contato encontrado.';
     $('cards').replaceChildren();
     for (const item of list) {
@@ -64,12 +74,18 @@ function start() {
       star.onclick = () => persist(items.map(p => p === item ? {...p, favorite:!p.favorite} : p));
       find('.edit').onclick = () => openEditor(item);
       find('.remove').onclick = () => {
-        if (confirm('Excluir ' + item.name + ' desta agenda local?')) persist(items.filter(p => p !== item));
+        if (confirm('Excluir ' + item.name + ' desta agenda local?') && persist(items.filter(p => p !== item))) {
+          removed = item;
+          $('removed').textContent = item.name + ' foi removido da agenda.';
+          $('undoBar').hidden = false;
+          $('undo').focus();
+        }
       };
       $('cards').append(card);
     }
   }
   function reset() {
+    $('filterGroup').value = '';
     starred = false;
     $('search').value = '';
     render();
@@ -80,9 +96,34 @@ function start() {
     const entry = {id: current?.id ?? crypto.randomUUID(), name:$('name').value.trim(),
       email:$('email').value.trim(), group:$('group').value, favorite:current?.favorite ?? false};
     if (!entry.name) return;
+    if (items.some(p => p !== current && p.email.toLowerCase() === entry.email.toLowerCase())) {
+      $('email').setCustomValidity('Este e-mail já pertence a outro contato.');
+      $('email').reportValidity();
+      return;
+    }
     if (persist(current ? items.map(p => p === current ? entry : p) : [...items,entry])) {
       dialog.close();
       reset();
+    }
+  };
+  $('filterGroup').onchange = $('sort').onchange = render;
+  $('email').oninput = () => $('email').setCustomValidity('');
+  $('view').onclick = () => {
+    compact = !compact;
+    try {localStorage.setItem(key+'.compact', compact ? '1':'0');} catch {}
+    render();
+  };
+  $('undo').onclick = () => {
+    if (!removed) return;
+    if (items.some(x=>x.id===removed.id || x.email.toLowerCase()===removed.email.toLowerCase())) {
+      $('removed').textContent='Já existe um contato com esse e-mail.';
+      return;
+    }
+    if (persist([...items,removed])) {
+      removed=null;
+      $('undoBar').hidden=true;
+      reset();
+      $('search').focus();
     }
   };
   $('add').onclick = () => openEditor();

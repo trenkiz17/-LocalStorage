@@ -47,3 +47,35 @@ dialog::backdrop {background:#10193399}
 label {display:grid;gap:6px;margin:18px 0}
 label input,select {width:100%}
 @media(max-width:560px){.heading{margin-top:24px}.tools input{flex-basis:100%}header strong{font-size:16px}.tools button{flex:1}}
+
+.summary {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+.summary span {padding:16px 20px;border-radius:16px;background:var(--tint);font-weight:600;color:var(--accent);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.summary span:first-child {background:linear-gradient(115deg,#4434b3,#6e5cdd);color:white}
+.summary b {font-size:26px}
+.tools select {width:auto;font-size:14px}
+.results {margin:14px 0}
+#status {margin:0}
+#undoBar {background:var(--tint);padding:12px 18px;border-radius:14px;margin-bottom:14px}
+#undoBar button {margin-left:8px}
+#cards {grid-template-columns:repeat(3,minmax(0,1fr))}
+#cards.compact {grid-template-columns:1fr;gap:8px}
+.compact article {display:grid;grid-template-columns:95px 1fr 1.5fr auto auto;align-items:center;gap:16px;padding:12px 18px}
+.compact article .row,.compact small {margin:0}
+.compact article .row {gap:2px}
+.compact .avatar {width:42px;height:42px}
+.compact article .actions {border:0;padding:0}
+.compact h2 {font-size:17px}
+@media(max-width:940px){
+#cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+.compact article {grid-template-columns:1fr auto;gap:6px 14px}
+.compact article .row {grid-row:1;grid-column:2}
+.compact article h2 {grid-row:1}
+.compact small {justify-self:end}
+.compact article .actions {grid-column:1/-1;justify-content:start}
+}
+@media(max-width:630px){
+#cards {grid-template-columns:1fr}
+.summary {gap:6px}
+.summary span {align-items:start;flex-direction:column-reverse;justify-content:start;padding:10px;font-size:12px}
+.tools select {min-width:0;flex:1 1 42%;padding-inline:6px}
+}

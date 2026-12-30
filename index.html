@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Agenda local · Contatos</title>
-  <link rel="stylesheet" href="style.css?v=2">
-  <script defer src="script.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="script.js?v=3"></script>
 </head>
 <body>
   <header><div><strong><span class="mark">◎</span> Agenda local</strong>
@@ -15,12 +15,16 @@
       <div><h1>Meus contatos</h1><p>Agenda de demonstração. Use apenas dados fictícios.</p></div>
       <button id="add" class="primary">＋ Novo contato</button>
     </section>
+    <div class="summary"><span>Contatos <b id="total"></b></span><span>Favoritos <b id="stars"></b></span><span>Grupos em uso <b id="groups"></b></span></div>
     <section class="tools" aria-label="Pesquisar e filtrar">
       <input id="search" type="search" placeholder="Buscar nome ou e-mail" aria-label="Buscar nome ou e-mail">
+      <select aria-label="Filtrar por grupo" id="filterGroup"><option value="">Todos os grupos</option><option>Estudos</option><option>Trabalho</option><option>Pessoal</option></select>
+      <select id="sort" aria-label="Ordenar contatos"><option value="asc">Nome A–Z</option><option value="desc">Nome Z–A</option></select>
       <button id="all" aria-pressed="true">Todos</button>
       <button id="favorites" aria-pressed="false">★ Favoritos</button>
     </section>
-    <p id="status" role="status"></p>
+    <div class="row results"><p id="status" role="status"></p><button id="view" aria-pressed="false">☰ Lista compacta</button></div>
+    <aside id="undoBar" hidden><span role="status" id="removed"></span> <button id="undo">Desfazer</button></aside>
     <div id="cards"></div>
     <button id="reset" hidden>Limpar busca e filtros</button>
     <footer>Dados salvos neste navegador · <a href="https://github.com/trenkiz17/-LocalStorage">Ver código ↗</a></footer>

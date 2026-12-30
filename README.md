@@ -17,3 +17,9 @@ O navegador guarda os contatos e a preferência de tema em chaves próprias do `
 O formulário usa `dialog` nativo. A pesquisa normaliza acentos e a interface respeita os modos claro e escuro. Os endereços antigos redirecionam para a tela principal.
 
 Execute `node agenda.test.cjs` para testar busca e filtros. Para rodar localmente, execute `python -m http.server 8000 --bind 127.0.0.1` e abra [localhost:8000](http://localhost:8000).
+
+## Organização
+
+Combine a busca por nome com o grupo e os favoritos. Alterne a ordem alfabética e a apresentação em lista ou cartões. O navegador guarda a preferência de visualização.
+
+O formulário impede e-mails duplicados. A ação **Desfazer** recupera a última exclusão enquanto a página estiver aberta. Use dados fictícios. Os dados ficam no navegador.
